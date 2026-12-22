@@ -1,0 +1,176 @@
+[
+ {
+  "id": "finance",
+  "name": "Banking and finance",
+  "terms": [
+   "bank",
+   "banks",
+   "banking",
+   "financial services",
+   "insurer",
+   "insurance",
+   "fintech",
+   "credit union"
+  ]
+ },
+ {
+  "id": "energy",
+  "name": "Energy",
+  "terms": [
+   "energy",
+   "electricity",
+   "power grid",
+   "power plant",
+   "oil",
+   "gas station",
+   "gas pipeline",
+   "pipeline",
+   "utility company",
+   "solar",
+   "wind farm"
+  ]
+ },
+ {
+  "id": "water",
+  "name": "Water",
+  "terms": [
+   "water utility",
+   "water utilities",
+   "water supply",
+   "wastewater",
+   "drinking water",
+   "water treatment",
+   "water company"
+  ]
+ },
+ {
+  "id": "health",
+  "name": "Health",
+  "terms": [
+   "hospital",
+   "hospitals",
+   "healthcare",
+   "health care",
+   "patients",
+   "medical",
+   "NHS",
+   "clinic",
+   "pharmacy",
+   "health data",
+   "health system",
+   "diagnostics"
+  ]
+ },
+ {
+  "id": "telecoms",
+  "name": "Phone and internet",
+  "terms": [
+   "telecom",
+   "telecoms",
+   "telecommunications",
+   "mobile operator",
+   "broadband",
+   "ISP",
+   "mobile carrier"
+  ]
+ },
+ {
+  "id": "transport",
+  "name": "Transport",
+  "terms": [
+   "airport",
+   "airports",
+   "airline",
+   "airlines",
+   "railway",
+   "rail operator",
+   "rail",
+   "port",
+   "ports",
+   "shipping",
+   "trucking",
+   "transit",
+   "logistics"
+  ]
+ },
+ {
+  "id": "government",
+  "name": "Government",
+  "terms": [
+   "government",
+   "ministry",
+   "federal agency",
+   "tax agency",
+   "council",
+   "municipality",
+   "city of",
+   "county",
+   "parliament",
+   "Senate",
+   "police",
+   "courts",
+   "embassy",
+   "military",
+   "public sector"
+  ]
+ },
+ {
+  "id": "education",
+  "name": "Schools and universities",
+  "terms": [
+   "school",
+   "schools",
+   "university",
+   "universities",
+   "college",
+   "students",
+   "education"
+  ]
+ },
+ {
+  "id": "retail",
+  "name": "Shops and food",
+  "terms": [
+   "retailer",
+   "retailers",
+   "supermarket",
+   "grocery",
+   "restaurant",
+   "fashion brand",
+   "food distributor"
+  ]
+ },
+ {
+  "id": "technology",
+  "name": "Technology",
+  "terms": [
+   "software company",
+   "software maker",
+   "software firm",
+   "tech company",
+   "tech giant",
+   "cloud provider",
+   "SaaS",
+   "developer",
+   "developers",
+   "npm",
+   "PyPI",
+   "open source",
+   "open-source"
+  ]
+ },
+ {
+  "id": "manufacturing",
+  "name": "Manufacturing",
+  "terms": [
+   "manufacturer",
+   "automaker",
+   "carmaker",
+   "factory",
+   "factories",
+   "industrial control",
+   "ICS",
+   "SCADA"
+  ]
+ }
+]

@@ -1,0 +1,10 @@
+node_modules
+dist
+out
+.keys
+test-results
+playwright-report
+public/data
+public/feeds
+.DS_Store
+*.local

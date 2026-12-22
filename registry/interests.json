@@ -1,0 +1,52 @@
+[
+ {
+  "id": "ransomware",
+  "name": "Ransomware",
+  "hint": "Attackers lock systems and demand money"
+ },
+ {
+  "id": "data-breach",
+  "name": "Data leaks",
+  "hint": "Personal details stolen or exposed"
+ },
+ {
+  "id": "scam",
+  "name": "Scams and phishing",
+  "hint": "Fake messages, calls and sites"
+ },
+ {
+  "id": "ai",
+  "name": "AI threats",
+  "hint": "Attacks on AI tools, or that use them"
+ },
+ {
+  "id": "critical-infrastructure",
+  "name": "Critical infrastructure",
+  "hint": "Energy, water, transport and health"
+ },
+ {
+  "id": "state-backed",
+  "name": "State-backed attacks",
+  "hint": "Groups tied to a government"
+ },
+ {
+  "id": "privacy",
+  "name": "Privacy",
+  "hint": "Spyware, tracking and surveillance"
+ },
+ {
+  "id": "exploited-flaw",
+  "name": "Software flaws",
+  "hint": "Bugs attackers are using right now"
+ },
+ {
+  "id": "supply-chain",
+  "name": "Supply chain",
+  "hint": "Attacks that spread through a supplier"
+ },
+ {
+  "id": "outage",
+  "name": "Outages and disruption",
+  "hint": "Services knocked offline"
+ }
+]

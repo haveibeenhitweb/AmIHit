@@ -1,0 +1,126 @@
+[
+ {
+  "id": "uk-household",
+  "name": "UK household",
+  "hint": "National warnings, high-street banks and big UK shops",
+  "countries": [
+   "GB"
+  ],
+  "sectors": [
+   "energy",
+   "water",
+   "health",
+   "telecoms"
+  ],
+  "interests": [
+   "data-breach",
+   "scam"
+  ],
+  "entities": [
+   "bank:barclays",
+   "bank:hsbc",
+   "bank:lloyds-bank",
+   "bank:natwest",
+   "bank:santander",
+   "bank:nationwide-building-society",
+   "bank:monzo",
+   "account:tesco",
+   "account:marks-and-spencer",
+   "account:royal-mail"
+  ]
+ },
+ {
+  "id": "us-household",
+  "name": "US household",
+  "hint": "National warnings, large banks and carriers",
+  "countries": [
+   "US"
+  ],
+  "sectors": [
+   "energy",
+   "water",
+   "health",
+   "telecoms"
+  ],
+  "interests": [
+   "data-breach",
+   "scam"
+  ],
+  "entities": [
+   "bank:jpmorgan-chase",
+   "bank:bank-of-america",
+   "bank:wells-fargo",
+   "bank:capital-one",
+   "bank:paypal",
+   "account:amazon",
+   "account:walmart",
+   "account:atandt",
+   "account:verizon",
+   "account:t-mobile"
+  ]
+ },
+ {
+  "id": "investor",
+  "name": "Investor",
+  "hint": "Exchanges, brokers, funds and crypto platforms",
+  "countries": [],
+  "sectors": [
+   "finance"
+  ],
+  "interests": [],
+  "entities": [
+   "market:london-stock-exchange",
+   "market:new-york-stock-exchange",
+   "market:nasdaq",
+   "market:blackrock",
+   "market:vanguard",
+   "bank:charles-schwab",
+   "market:robinhood",
+   "market:coinbase",
+   "market:citadel",
+   "market:bridgewater-associates"
+  ]
+ },
+ {
+  "id": "small-business",
+  "name": "Small business",
+  "hint": "The tools most small companies depend on",
+  "countries": [],
+  "sectors": [],
+  "interests": [
+   "ransomware",
+   "exploited-flaw",
+   "supply-chain"
+  ],
+  "entities": [
+   "account:microsoft",
+   "account:google",
+   "account:shopify",
+   "bank:stripe",
+   "account:wordpress",
+   "account:slack",
+   "account:dropbox",
+   "account:adobe"
+  ]
+ },
+ {
+  "id": "gamer",
+  "name": "Gamer",
+  "hint": "Stores, consoles and game accounts",
+  "countries": [],
+  "sectors": [],
+  "interests": [
+   "data-breach"
+  ],
+  "entities": [
+   "account:steam",
+   "account:playstation",
+   "account:xbox",
+   "account:nintendo",
+   "account:epic-games",
+   "account:roblox",
+   "account:discord",
+   "account:twitch"
+  ]
+ }
+]
