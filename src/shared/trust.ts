@@ -38,6 +38,11 @@ export function generateKeys(id: string): { secret: SecretKeySet; pub: PublicKey
   };
 }
 
+/** The public half of a private key. Safe to print or share. */
+export function publicHalf(s: SecretKeySet): PublicKeySet {
+  return { id: s.id, ed25519: toB64(ed25519.getPublicKey(fromB64(s.ed25519))), mldsa65: toB64(ml_dsa65.getPublicKey(fromB64(s.mldsa65))) };
+}
+
 export function signBytes(bytes: Uint8Array, purpose: string, key: SecretKeySet): SignatureFile {
   const msg = frame(purpose, bytes);
   return {

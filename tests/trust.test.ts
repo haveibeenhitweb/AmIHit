@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkBytes, checkFresh, fromB64, generateKeys, signBytes, toB64 } from '../src/shared/trust.ts';
+import { checkBytes, checkFresh, fromB64, generateKeys, publicHalf, signBytes, toB64 } from '../src/shared/trust.ts';
 import { FEED_PURPOSE, HEAD_PURPOSE } from '../src/shared/types.ts';
 
 const a = generateKeys('a');
@@ -9,6 +9,10 @@ const sig = signBytes(msg, FEED_PURPOSE, a.secret);
 const flip = (s: string) => { const x = fromB64(s); x[10]! ^= 1; return toB64(x); };
 
 describe('signatures', () => {
+  it('the public half can be worked out from the private key', () => {
+    const k = generateKeys('x');
+    expect(publicHalf(k.secret)).toEqual(k.pub);
+  });
   it('accepts a genuine feed, from the current or next key', () => {
     expect(checkBytes(msg, FEED_PURPOSE, sig, [a.pub, b.pub])).toEqual({ ok: true, keyId: 'a', ed25519: true, mldsa65: true });
     expect(checkBytes(msg, FEED_PURPOSE, signBytes(msg, FEED_PURPOSE, b.secret), [a.pub, b.pub]).ok).toBe(true);

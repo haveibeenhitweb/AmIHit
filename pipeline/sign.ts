@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { parseFeed, parseHead } from '../src/shared/schema.ts';
-import { checkBytes, signBytes, type SecretKeySet } from '../src/shared/trust.ts';
+import { checkBytes, publicHalf, signBytes, type SecretKeySet } from '../src/shared/trust.ts';
 import { FEED_PURPOSE, HEAD_PURPOSE, SCHEMA_VERSION, type Feed, type Head } from '../src/shared/types.ts';
 import { atomFeeds } from './atom.ts';
 import { pinnedKeys } from './live.ts';
@@ -14,6 +14,11 @@ const raw = process.env.AIH_SIGNING_KEY;
 if (!raw) throw new Error('AIH_SIGNING_KEY is not set. Run "npm run keygen" and follow SETUP.md.');
 let key: SecretKeySet;
 try { key = JSON.parse(raw) as SecretKeySet; } catch { throw new Error('AIH_SIGNING_KEY is not valid JSON'); }
+const mine = publicHalf(key);
+if (!pinnedKeys.some((k) => k.id === mine.id && k.ed25519 === mine.ed25519 && k.mldsa65 === mine.mldsa65)) {
+  console.log(`::error title=Public key to put in trust/public-keys.json::${JSON.stringify(mine)}`);
+  throw new Error('The signing key does not match trust/public-keys.json, so visitors would reject this feed. The public half to add is printed above. It is safe to share.');
+}
 const outDir = process.env.OUT_DIR ?? 'out/site';
 const site = (process.env.SITE_URL ?? 'https://example.github.io').replace(/\/?$/, '/');
 
