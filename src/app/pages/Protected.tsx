@@ -23,7 +23,7 @@ export function Protected() {
         </ul>
         <h2>Check it yourself</h2>
         <p>The code includes a command that checks the live feed from your own computer, using a public key you supply:</p>
-        <pre class="mono">npm run verify-feed -- https://your-site.github.io public-keys.json</pre>
+        <pre class="mono">npm run verify-feed -- https://haveibeenhitweb.github.io/AmIHit trust/public-keys.json</pre>
         <p>Keys built into this copy of the site:</p>
         <ul class="mono keys">{pinnedKeys.map((k) => <li key={k.id}>{k.id}<br />Ed25519 {k.ed25519}<br />ML-DSA-65 {k.mldsa65.slice(0, 44)}&hellip;</li>)}</ul>
       </div>
