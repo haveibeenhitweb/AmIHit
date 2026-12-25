@@ -189,3 +189,12 @@ test('the full country list opens on request', async ({ page }) => {
   await page.getByRole('button', { name: 'Zimbabwe' }).click();
   await expect(page.getByText('You are watching 1 thing.')).toBeVisible();
 });
+
+test('a list with only a country asks for the things you use', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await ready(page);
+  await page.getByRole('button', { name: 'United Kingdom' }).click();
+  await page.getByRole('button', { name: 'Am I hit?' }).click();
+  await expect(page.locator('.is-near .lead')).toContainText('Add your bank');
+});

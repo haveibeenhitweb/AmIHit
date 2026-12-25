@@ -132,6 +132,7 @@ export function Check() {
         <h1 ref={head} tabIndex={-1}>{unsure ? <Word text="Can’t say yet" /> : <Word key={v.level} text={SAY[v.level]} />}</h1>
         <p class="lead">{unsure ? 'The reports on this device are out of date or could not be verified, so a newer attack may be missing.'
           : v.level === 'hit' ? <>In the last 30 days there {v.hits.length === 1 ? 'was a report of an attack' : `were ${v.hits.length} reports of attacks`} involving <strong>{names}</strong>. Your own data may not be affected, but act as if it is.</>
+          : v.level === 'near' && !w.entities.length && !w.keywords.length ? <>{v.near.length === 1 ? 'One report touches' : `${v.near.length} reports touch`} the places or topics on your list. Add your bank and the apps you use to find out if any of them was attacked.</>
           : v.level === 'near' ? <>No confirmed attack on anything you named in the last 30 days. {v.near.length === 1 ? 'One report comes' : `${v.near.length} reports come`} close, such as a scam using a name you know, a flaw to update or an older attack.</>
           : <>None of the {list.length} reports from the last 90 days match your list. That is not proof your accounts are safe, so check back or turn on alerts.</>}</p>
         <p class="small">Checked: {andMore((['entities', 'keywords', 'countries', 'sectors', 'interests'] as const).flatMap((k) => w[k].map((id) => byId.get(k + id)?.name ?? id)))}</p>
