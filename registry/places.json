@@ -1,0 +1,15 @@
+{
+  "US": ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "Florida", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington state", "West Virginia", "Wisconsin", "Wyoming", "Atlanta", "Baltimore", "Boston", "Chicago", "Cleveland", "Dallas", "Denver", "Detroit", "Houston", "Los Angeles", "Las Vegas", "Miami", "Milwaukee", "Minneapolis", "Nashville", "New Orleans", "Omaha", "Philadelphia", "Pittsburgh", "Sacramento", "San Antonio", "San Diego", "San Francisco", "San Jose", "Seattle", "St. Louis", "St. Paul", "Tampa"],
+  "GB": ["London", "Manchester", "Birmingham City Council", "Leeds", "Liverpool", "Glasgow", "Edinburgh", "Cardiff", "Belfast", "Sheffield", "Bristol", "NHS"],
+  "CA": ["Ontario", "Quebec", "Québec", "British Columbia", "Alberta", "Nova Scotia", "Manitoba", "Saskatchewan", "Newfoundland", "New Brunswick", "Toronto", "Montreal", "Vancouver", "Ottawa", "Calgary"],
+  "AU": ["New South Wales", "Queensland", "Tasmania", "Western Australia", "South Australia", "Sydney", "Melbourne", "Brisbane", "Canberra"],
+  "DE": ["Berlin", "Munich", "Hamburg", "Bavaria", "Bavarian", "Cologne", "Stuttgart"],
+  "FR": ["Paris", "Marseille", "Lyon", "Toulouse", "Bordeaux"],
+  "ES": ["Madrid", "Barcelona", "Catalonia", "Catalan", "Seville"],
+  "IT": ["Rome", "Milan", "Naples", "Turin", "Lombardy"],
+  "NL": ["Amsterdam", "Rotterdam", "The Hague"],
+  "BE": ["Brussels", "Antwerp", "Flemish"],
+  "IE": ["Dublin"],
+  "JP": ["Tokyo", "Osaka", "Kyoto"],
+  "IN": ["Mumbai", "Delhi", "Bengaluru", "Bangalore", "Hyderabad", "Chennai", "Kolkata"]
+}

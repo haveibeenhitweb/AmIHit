@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { build, toIncident } from '../pipeline/incidents.ts';
+import { build, productName, toIncident } from '../pipeline/incidents.ts';
 import { fetchText, parseXml, rss, SOURCES, type RawItem } from '../pipeline/sources.ts';
 import { clean } from '../pipeline/text.ts';
 import { classify, findCountries, findEntities, peopleAffected } from '../pipeline/understand.ts';
@@ -112,7 +112,7 @@ describe('structured sources', () => {
     const row = { Name: 'Konami', Title: 'Konami', AddedDate: '2026-12-19T00:00:00Z', PwnCount: 2240000, DataClasses: ['Email addresses'], IsVerified: true, IsFabricated: false, IsSpamList: false };
     const out = by('hibp').parse(JSON.stringify([row, { ...row, Name: 'Fake', IsFabricated: true }]), 0);
     expect(out).toHaveLength(1);
-    expect(toIncident(out[0]!)!.summary).toBe('Have I Been Pwned has added 2.2M accounts from Konami. Exposed details include email addresses.');
+    expect(toIncident(out[0]!)!.summary).toBe('Have I Been Pwned has added 2.2 million accounts from Konami. Exposed details include email addresses.');
   });
   it('keeps only Item 1.05 filings from the SEC', () => {
     const e = (item: string) => `<entry><title>8-K - ACME CORP (0001) (Filer)</title><link href="https://www.sec.gov/a"/><summary type="html">&lt;b&gt;Filed:&lt;/b&gt; Item ${item}: X</summary><updated>2026-12-18T10:00:00-05:00</updated></entry>`;
@@ -120,4 +120,44 @@ describe('structured sources', () => {
     expect(out).toHaveLength(1);
     expect(out[0]!.title).toBe('ACME CORP reports a material cyber incident');
   });
+  const flaw = (cve: string, product: string, dateAdded: string) => ({ cveID: cve, vendorProject: 'Mitel', product, vulnerabilityName: `Mitel ${product} OS Command Injection Vulnerability`, dateAdded, knownRansomwareCampaignUse: 'Unknown' });
+  const flaws = (...v: object[]) => build([], by('cisa-kev').parse(JSON.stringify({ vulnerabilities: v }), 0), [], NOW);
+  it('turns several flaws in one product into one plain item', () => {
+    const out = flaws(flaw('CVE-2026-1001', 'MiCollab', '2026-12-10'), flaw('CVE-2026-1002', 'MiCollab', '2026-12-18'), flaw('CVE-2026-1003', 'MiVoice', '2026-12-18'));
+    expect(out.map((i) => i.title).sort()).toEqual(['Update Mitel MiCollab: attackers are using 2 flaws', 'Update Mitel MiVoice: attackers are using a flaw']);
+    expect(out.find((i) => i.title.includes('2 flaws'))!.sources.map((s) => s.title)[0]).toMatch(/^CVE-2026-1001: /);
+  });
+  it('keeps flaws in one product apart when they are far apart in time', () => expect(flaws(flaw('CVE-2026-1001', 'MiCollab', '2026-10-10'), flaw('CVE-2026-1002', 'MiCollab', '2026-12-18'))).toHaveLength(2));
+  it.each([['Apple', 'Multiple Products', 'Apple products'], ['Drupal', 'Core', 'Drupal Core'], ['PHP Group', 'PHP', 'PHP'], ['Barracuda Networks', 'Email Security Gateway (ESG)', 'Barracuda Networks Email Security Gateway'], ['Acronis', 'Acronis Backup', 'Acronis Backup']])('names %s %s', (v, p, name) => expect(productName(v, p)).toBe(name));
+
+  const leak = (x: object) => toIncident(by('hibp').parse(JSON.stringify([{ Name: 'X', Title: 'Acme', Domain: 'acme.com', BreachDate: '2026-12-01', AddedDate: '2026-12-19T00:00:00Z', PwnCount: 84944, DataClasses: ['Email addresses'], IsVerified: true, ...x }]), 0)[0]!)!;
+  it('finds the country of a leak from its description, then its web address', () => {
+    expect(leak({ Description: 'In December 2026, the French retailer <a href="https://x.example">Acme</a> was breached. German police helped.' }).countries).toEqual(['FR']);
+    expect(leak({ Description: 'In December 2026, Acme was breached.', Domain: 'acme.co.uk' }).countries).toEqual(['GB']);
+    expect(leak({ Description: 'In December 2026, the Russian-language forum Acme was breached.', Domain: 'acme.io' }).countries).toEqual([]);
+  });
+  it('only says to change a password when passwords leaked', () => {
+    expect(leak({}).actions).toEqual(['check-email', 'watch-scams']);
+    expect(leak({ DataClasses: ['Passwords'] }).actions).toContain('change-password');
+  });
+  it('says so when a leak is old', () => expect(leak({ BreachDate: '2013-05-01' }).title).toBe('Acme data breach from 2013 exposed 85,000 accounts'));
+  it('joins a catalogue entry to the news story about it', () => {
+    const [c] = by('hibp').parse(JSON.stringify([{ Name: 'Konami', Title: 'Konami', AddedDate: '2026-12-19T00:00:00Z', PwnCount: 2240000, DataClasses: ['Email addresses'], IsVerified: true }]), 0);
+    const out = build([], [c!, press('Konami breach impacts up to 2.24 million accounts')], [], NOW);
+    expect(out).toHaveLength(1);
+    expect(out[0]!.title).toBe('Konami breach impacts up to 2.24 million accounts');
+  });
+});
+
+describe('where it happened', () => {
+  it('uses states and cities', () => expect(toIncident(press('City of Omaha confirms ransomware attack'))!.countries).toEqual(['US']));
+  it('uses the company\u2019s home only when the headline names no place', () => {
+    expect(toIncident(press('Nestlé discloses data breach'))!.countries).toEqual(['CH']);
+    expect(toIncident(press('KFC Japan warns of data breach'))!.countries).toEqual(['JP']);
+  });
+  it('tells the two Fidelity companies apart', () => {
+    expect(findEntities('Fidelity becomes latest UK investment platform to report data breach', 'data-breach')).toEqual(['bank:fidelity-international']);
+    expect(findEntities('Fidelity Investments discloses data breach', 'data-breach')).toEqual(['bank:fidelity-investments']);
+  });
+  it('does not blame the company that found it', () => expect(findEntities('Google finds year-old backdoor affecting Debian', 'malware')).toEqual([]));
 });

@@ -13,8 +13,10 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function reasons(i: Incident, w: Watchlist): string[] {
   const out: string[] = [];
   for (const e of i.entities) if (w.entities.includes(e)) out.push(`You follow ${entityName(e)}`);
+  // Headlines only. Descriptions mention too many bystanders.
+  const names = [i.title, ...i.sources.map((s) => s.title)].join(' \n ');
   for (const k of w.keywords) {
-    if (new RegExp(`(?<![\\p{L}\\p{N}])${escape(k)}(?![\\p{L}\\p{N}])`, 'iu').test(`${i.title} ${i.summary}`)) out.push(`Matches your keyword \u201c${k}\u201d`);
+    if (new RegExp(`(?<![\\p{L}\\p{N}])${escape(k)}(?![\\p{L}\\p{N}])`, 'iu').test(names)) out.push(`Matches your keyword \u201c${k}\u201d`);
   }
   for (const c of i.countries) if (w.countries.includes(c)) out.push(`You follow ${countryName(c)}`);
   for (const s of i.sectors) if (w.sectors.includes(s)) out.push(`You follow ${sectorName(s).toLowerCase()}`);

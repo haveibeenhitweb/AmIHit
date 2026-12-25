@@ -13,3 +13,12 @@
 - **Three answers, with narrow rules.** *Hit* means a named thing on the list was reported as attacked in the last 30 days. Countries, topics, older attacks, unconfirmed claims, scams that borrow a company's name and software flaws are a *near miss*. The answer describes reports, never the visitor's own account, and the page says so.
 - **Out-of-date reports never say "You're good".** If the feed is old or fails its check, the site says it cannot tell yet.
 - **Dark only.** The background and the colour of the answer are the design, and they need a near-black page.
+
+## 25 December 2026: readable alerts
+
+- Flaws from the CISA list are titled by what to do ("Update Mitel MiCollab: attackers are using 7 flaws"). Flaws in one product listed within three weeks are one item. Each CVE stays listed under Sources.
+- A leak's country comes from the headline, then the opening sentence of the description, then the web address, then where the company is based. Flaws and scams get no country, because they reach everyone.
+- Advice for a leak follows what was exposed. It only says to change a password when passwords leaked or the report does not say.
+- Have I Been Pwned descriptions are quoted with credit, under CC BY 4.0. News articles are still never copied.
+- Keywords match headlines only.
+- Until the first real public key is pinned, publishing runs end quietly without deploying.

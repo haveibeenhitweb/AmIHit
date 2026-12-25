@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ACTIONS } from '../../shared/actions.ts';
-import { reasons, watchCount } from '../../shared/match.ts';
+import { atLeast, reasons, watchCount } from '../../shared/match.ts';
 import type { Incident } from '../../shared/types.ts';
 import { verdict, type Level } from '../../shared/verdict.ts';
 import { field, setMood } from '../field.ts';
@@ -48,7 +48,7 @@ function Picker({ onCheck, blocked }: { onCheck: () => void; blocked: string }) 
   };
   return (
     <div class="picker">
-      <label for="add">Add a bank, app, company, fund or country you use</label>
+      <label for="add">Add a bank, app, company, fund or country</label>
       <div class="ask">
         <input id="add" ref={input} type="search" value={q} placeholder="Try Monzo, Steam or France" autocomplete="off" maxLength={60} onInput={(e) => { setQ(e.currentTarget.value); setNudge(''); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { if (found[0]) add(found[0]); else if (text) addWord(); else if (n && !blocked) onCheck(); } }} />
@@ -107,6 +107,7 @@ export function Check() {
   const list = useMemo(() => feed?.incidents.filter((i) => i.status !== 'withdrawn') ?? [], [feed?.seq]);
   const v = useMemo(() => verdict(list, w), [list, w]);
   const n = watchCount(w);
+  const latest = list.find((i) => atLeast(i.severity, 'high') && i.type !== 'exploited-flaw');
   // An old or unverified copy may be missing the attack that matters, so it can warn but never clear anyone.
   const stale = f.kind === 'ready' && (f.expired || !!f.problem);
   const unsure = stale && v.level !== 'hit';
@@ -130,7 +131,7 @@ export function Check() {
       <section class={`check is-done is-${unsure ? 'unsure' : v.level}`}>
         <h1 ref={head} tabIndex={-1}>{unsure ? <Word text="Can’t say yet" /> : <Word key={v.level} text={SAY[v.level]} />}</h1>
         <p class="lead">{unsure ? 'The reports on this device are out of date or could not be verified, so a newer attack may be missing.'
-          : v.level === 'hit' ? <>In the last 30 days there {v.hits.length === 1 ? 'was an attack' : `were ${v.hits.length} attacks`} involving <strong>{names}</strong>. Your own data may not be affected, but act as if it is.</>
+          : v.level === 'hit' ? <>In the last 30 days there {v.hits.length === 1 ? 'was a report of an attack' : `were ${v.hits.length} reports of attacks`} involving <strong>{names}</strong>. Your own data may not be affected, but act as if it is.</>
           : v.level === 'near' ? <>No confirmed attack on anything you named in the last 30 days. {v.near.length === 1 ? 'One report comes' : `${v.near.length} reports come`} close, such as a scam using a name you know, a flaw to update or an older attack.</>
           : <>None of the {list.length} reports from the last 90 days match your list. That is not proof your accounts are safe, so check back or turn on alerts.</>}</p>
         <p class="small">Checked: {andMore((['entities', 'keywords', 'countries', 'sectors', 'interests'] as const).flatMap((k) => w[k].map((id) => byId.get(k + id)?.name ?? id)))}</p>
@@ -146,8 +147,10 @@ export function Check() {
   return (
     <section class="check is-pick">
       <h1><Word text="Am I hit?" /></h1>
+      <p class="lead">Find out if a recent cyber attack touched the things you use. Free, with no account.</p>
       <Picker onCheck={start} blocked={blocked} />
       <p class="live" role="status">{f.kind === 'ready' ? <><span class="dot" />Feed verified, checked {ago(f.checked)}</> : f.kind === 'loading' ? 'Checking the feed\u2026' : `${f.reason}.`}</p>
+      {latest && <p class="latest"><span>Latest, {ago(latest.updated)}</span> <a href={`#/incident/${latest.id}`}>{latest.title}</a></p>}
     </section>
   );
 }

@@ -17,14 +17,16 @@ import { Protected } from './pages/Protected.tsx';
 import { Sources } from './pages/Sources.tsx';
 import { Watch } from './pages/Watch.tsx';
 import { feedState, watchlist } from './store.ts';
-import { ago } from './ui.tsx';
+import { ago, Share } from './ui.tsx';
 
 const Story = lazy(() => import('./story/Story.tsx'));
 const parse = () => {
   const [page = '', arg = ''] = location.hash.replace(/^#\/?/, '').split('/');
   return { page: page || 'check', arg };
 };
-const NAV = [['check', 'Check'], ['alerts', 'My alerts'], ['incidents', 'All incidents'], ['watchlist', 'Watchlist'], ['sources', 'Sources'], ['protected', 'How it\u2019s protected']] as const;
+const NAV = [['check', 'Check'], ['alerts', 'My alerts'], ['incidents', 'News'], ['watchlist', 'Watchlist'], ['sources', 'Sources'], ['protected', 'How it\u2019s protected']] as const;
+/** On a phone these sit in the footer, so the menu never needs scrolling. */
+const QUIET = ['sources', 'protected'];
 
 function Notice() {
   const f = feedState.use();
@@ -43,8 +45,10 @@ function App() {
       setRoute(parse());
       scrollTo(0, 0);
     };
-    document.querySelector('.top nav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    document.documentElement.dataset.page = route.page === 'check' ? 'check' : 'read';
     addEventListener('hashchange', go);
+    // The address may have changed before this was listening.
+    if (parse().page !== route.page) go();
     return () => removeEventListener('hashchange', go);
   }, [route.page]);
   const { page, arg } = route;
@@ -61,7 +65,7 @@ function App() {
       <header class="top">
         <a class="brand" href="#/check"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /><path class="lit" d="m21.5 2.5-9.5 9.5" fill="none" stroke-width="2.4" stroke-linecap="round" /><circle class="lit-dot" cx="12" cy="12" r="3.2" /></svg>Am I Hit?</a>
         <nav aria-label="Main">
-          {NAV.map(([id, label]) => <a key={id} href={`#/${id}`} aria-current={page === id ? 'page' : undefined}>{label}{id === 'watchlist' && n > 0 && <span class="count">{n}</span>}</a>)}
+          {NAV.map(([id, label]) => <a key={id} class={QUIET.includes(id) ? 'wide-only' : undefined} href={`#/${id}`} aria-current={page === id ? 'page' : undefined}>{label}{id === 'watchlist' && n > 0 && <span class="count">{n}</span>}</a>)}
         </nav>
       </header>
       {pinnedKeys.some((k) => k.preview) && <p class="preview-bar">{import.meta.env.VITE_PREVIEW_NOTE || 'Preview build, signed with a temporary key.'}</p>}
@@ -71,6 +75,7 @@ function App() {
           : page === 'sources' ? <Sources /> : page === 'protected' ? <Protected /> : <><div class="check-wrap"><Check /></div><Suspense fallback={<div class="page" aria-busy="true" />}><Story /></Suspense></>}
       </main>
       <footer class="foot">
+        <nav aria-label="More">{NAV.filter(([id]) => QUIET.includes(id)).map(([id, label]) => <a key={id} href={`#/${id}`}>{label}</a>)}<Share /></nav>
         <p>Information, not financial or legal advice. No alert does not mean you are safe.</p>
         <p>Breach data from <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer">Have I Been Pwned</a>, used under CC BY 4.0. GitHub hosts this site and can see visitors&rsquo; IP addresses.</p>
       </footer>

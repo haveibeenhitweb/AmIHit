@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { reasons } from '../shared/match.ts';
 import type { Confidence, Incident, IncidentType, Severity } from '../shared/types.ts';
 import { watchlist } from './store.ts';
@@ -54,5 +54,17 @@ export function Page({ title, lead, children }: { title: string; lead?: Componen
   useEffect(() => { document.title = `${title} | Am I Hit?`; }, [title]);
   useEffect(() => { if (document.documentElement.dataset.moved) h.current?.focus({ preventScroll: true }); }, []);
   return <div class="page"><header class="page-head"><h1 ref={h} tabIndex={-1}>{title}</h1>{lead && <div class="lead">{lead}</div>}</header>{children}</div>;
+}
+/** Shares the address of the site and nothing else, never your list or your answer. */
+export function Share() {
+  const [said, setSaid] = useState('');
+  const share = async () => {
+    const url = location.href.split('#')[0]!;
+    try {
+      if (navigator.share) await navigator.share({ title: 'Am I Hit?', text: 'Check whether a recent cyber attack touched the things you use.', url });
+      else { await navigator.clipboard.writeText(url); setSaid('Link copied'); }
+    } catch (e) { if ((e as Error).name !== 'AbortError') setSaid(url); }
+  };
+  return <><button class="link" onClick={share}>Share this site</button><span role="status">{said}</span></>;
 }
 export const External = ({ href, children }: { href: string; children: ComponentChildren }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;

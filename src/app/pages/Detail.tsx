@@ -1,4 +1,4 @@
-import { ACTIONS } from '../../shared/actions.ts';
+import { ACTION_LINK, ACTIONS } from '../../shared/actions.ts';
 import { reasons } from '../../shared/match.ts';
 import { countryName, entityName, sectorName } from '../../shared/registry.ts';
 import { feedState, toggle, watchlist } from '../store.ts';
@@ -23,13 +23,13 @@ export function Detail({ id }: { id: string }) {
       <div class="split">
         <div>
           <section class="block"><h2>Does this affect me?</h2>
-            {why.length ? <ul class="plain">{why.map((r) => <li key={r} class="why-me">{r}</li>)}</ul> : <p>It does not match your watchlist.</p>}
+            {why.length ? <ul class="plain">{why.map((r) => <li key={r} class="why-me">{r}</li>)}</ul> : <p>It does not match your watchlist.{i.entities.length > 0 && ' Tap a name to follow it.'}</p>}
             {i.entities.length > 0 && <div class="chips">{i.entities.map((e) => <button key={e} class="chip" aria-pressed={w.entities.includes(e)} onClick={() => toggle('entities', e)}>{entityName(e)}</button>)}</div>}
             {(i.countries.length > 0 || i.sectors.length > 0) && <p class="small">Also tagged: {[...i.countries.map(countryName), ...i.sectors.map(sectorName)].join(', ')}</p>}
           </section>
           <section class="block"><h2>What to do now</h2>
             <p class="small">If you use it or have an account there:</p>
-            <ol class="steps">{i.actions.map((a) => ACTIONS[a] && <li key={a}>{ACTIONS[a]}</li>)}</ol>
+            <ol class="steps">{i.actions.map((a) => ACTIONS[a] && <li key={a}><span>{ACTIONS[a]}{ACTION_LINK[a] && <> <External href={ACTION_LINK[a][1]}>{ACTION_LINK[a][0]}</External></>}</span></li>)}</ol>
           </section>
           {i.ripple && <section class="block"><h2>Who else is hit</h2>
             <p>Reports link these organisations to {entityName(i.ripple.supplier)}:</p>

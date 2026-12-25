@@ -7,7 +7,7 @@ export interface RawItem {
   /** Extra text used only for matching. Never published. */
   context?: string;
   /** Fields a structured source gives us directly. */
-  subject?: string; vendor?: string; product?: string; cve?: string; people?: number; ransomwareUse?: boolean; exposed?: string[]; verified?: boolean;
+  subject?: string; vendor?: string; product?: string; cve?: string; people?: number; ransomwareUse?: boolean; exposed?: string[]; verified?: boolean; domain?: string; breached?: string;
   kind: 'press' | 'official' | 'kev' | 'hibp' | 'sec';
 }
 export interface Source { id: string; name: string; url: string; hosts: string[]; headers?: () => Record<string, string> | null; parse: (body: string, since: number) => RawItem[] }
@@ -89,11 +89,12 @@ const parseHibp = (body: string, since: number): RawItem[] => list(JSON.parse(bo
   const at = when(b.AddedDate);
   const slug = String(b.Name);
   if (!(at > since) || b.IsFabricated === true || b.IsSpamList === true || !/^[\w.-]{1,80}$/.test(slug)) return [];
-  const name = clean(b.Title, 80);
+  const name = clean(b.Title, 80).replace(/ \(20\d\d\)$/, '');
   return [{
     source: 'Have I Been Pwned', official: false, kind: 'hibp', at: isoSeconds(at), url: `https://haveibeenpwned.com/Breach/${slug}`,
     title: `${name} data breach`, subject: name, people: Number(b.PwnCount) || 0, verified: b.IsVerified === true,
-    exposed: list(b.DataClasses).map((x) => clean(x as unknown, 40)).slice(0, 5),
+    exposed: list(b.DataClasses).map((x) => clean(x as unknown, 40)).slice(0, 40),
+    context: clean(b.Description, 2000).replace(/ ([.,;:)])/g, '$1'), domain: /^[\w.-]{3,120}$/.test(String(b.Domain)) ? String(b.Domain).toLowerCase() : '', breached: /^\d{4}/.test(String(b.BreachDate)) ? String(b.BreachDate) : '',
   }];
 });
 

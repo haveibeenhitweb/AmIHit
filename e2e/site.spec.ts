@@ -165,3 +165,27 @@ test('accessible and no sideways scroll', async ({ page }) => {
     expect(violations.map((v) => `${r}: ${v.id} ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   }
 });
+
+test('news opens on attacks, with software flaws in their own tab', async ({ page }) => {
+  await page.goto('/#/incidents');
+  await expect(page.locator('.row').first()).toBeVisible();
+  await expect(page.locator('.meta', { hasText: 'Flaw under attack' })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Software flaws/ }).click();
+  await expect(page.locator('.meta', { hasText: 'Flaw under attack' }).first()).toBeVisible();
+  await expect(page.locator('.meta', { hasText: 'Data leak' })).toHaveCount(0);
+});
+
+test('the menu fits without scrolling, and every page can be reached', async ({ page }) => {
+  await page.goto('/');
+  expect(await page.locator('.top nav').evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
+  await page.getByRole('navigation', { name: 'More' }).getByRole('link', { name: 'Sources' }).click();
+  await expect(page.locator('h1')).toHaveText('Sources and status');
+});
+
+test('the full country list opens on request', async ({ page }) => {
+  await page.goto('/#/watchlist');
+  await expect(page.getByRole('button', { name: 'Zimbabwe' })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Show all/ }).click();
+  await page.getByRole('button', { name: 'Zimbabwe' }).click();
+  await expect(page.getByText('You are watching 1 thing.')).toBeVisible();
+});

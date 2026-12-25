@@ -5,9 +5,14 @@ import { everything, search, TABS, type Item } from '../items.ts';
 import { addMany, toggle, watchlist } from '../store.ts';
 import { Page } from '../ui.tsx';
 
-function Chips({ items }: { items: Item[] }) {
+const FIRST = ['GB', 'US', 'IE', 'CA', 'AU', 'NZ', 'IN', 'FR', 'DE', 'ES', 'IT', 'NL', 'PL', 'JP', 'SG', 'ZA'];
+/** Long lists open with the common choices and anything already picked. */
+function Chips({ items, max = Infinity }: { items: Item[]; max?: number }) {
   const w = watchlist.use();
-  return <div class="chips">{items.map((i) => <button key={i.id} class="chip" aria-pressed={w[i.key].includes(i.id)} onClick={() => toggle(i.key, i.id)}>{i.name}{i.hint && i.key === 'entities' && <span class="ticker">{i.hint}</span>}</button>)}</div>;
+  const [all, setAll] = useState(false);
+  const cut = !all && items.length > max;
+  const shown = cut ? items.filter((i) => FIRST.includes(i.id) || w[i.key].includes(i.id)) : items;
+  return <div class="chips">{shown.map((i) => <button key={i.id} class="chip" aria-pressed={w[i.key].includes(i.id)} onClick={() => toggle(i.key, i.id)}>{i.name}{i.hint && i.key === 'entities' && <span class="ticker">{i.hint}</span>}</button>)}{cut && <button class="chip chip-more" onClick={() => setAll(true)}>Show all {items.length}</button>}</div>;
 }
 
 function Keywords() {
@@ -100,9 +105,9 @@ export function Watch() {
         <div class="tabs" role="group" aria-label="Category">{TABS.map((t) => <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.name}</button>)}</div>
         {current.parts.map((p) => {
           const full = p.items.every((i) => w[i.key].includes(i.id));
-          return <section class="part" key={p.title}><div class="part-head"><h2>{p.title}</h2><button class="link" onClick={() => all(p.items, !full)} aria-label={`${full ? 'Clear' : 'Select all'}: ${p.title}`}>{full ? 'Clear' : 'Select all'}</button></div>
+          return <section class="part" key={p.title}><div class="part-head"><h2>{p.title}</h2>{p.title !== 'Countries' && <button class="link" onClick={() => all(p.items, !full)} aria-label={`${full ? 'Clear' : 'Select all'}: ${p.title}`}>{full ? 'Clear' : 'Select all'}</button>}</div>
             {p.title === 'Hedge funds' && <p class="small">Hedge funds rarely disclose attacks, so this depends on press reports.</p>}
-            <Chips items={p.items} /></section>;
+            <Chips items={p.items} max={100} /></section>;
         })}
         {tab === 'interests' && <Keywords />}
       </>}

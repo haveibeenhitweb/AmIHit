@@ -1,5 +1,5 @@
 import { countries as allCountries, entity, entityName, sectors as allSectors } from '../src/shared/registry.ts';
-import type { Incident, IncidentType } from '../src/shared/types.ts';
+import type { Entity, Incident, IncidentType } from '../src/shared/types.ts';
 import { CONFIDENCES, SEVERITIES } from '../src/shared/types.ts';
 import type { RawItem } from './sources.ts';
 import { clean, hash } from './text.ts';
@@ -15,14 +15,58 @@ const PHRASE: Record<IncidentType, string> = {
   ransomware: 'a ransomware attack', 'data-breach': 'a data breach', 'exploited-flaw': 'attacks using a software flaw', 'supply-chain': 'an attack that spread through a supplier',
   outage: 'a cyber attack', scam: 'a scam', malware: 'malicious software being spread', espionage: 'suspected spying', advisory: 'a security warning or fix',
 };
-const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+/** 84,944 reads as 85,000 and 4,571,203 as 4.6 million. */
+const compact = (n: number) => new Intl.NumberFormat('en', { maximumSignificantDigits: 2, ...(n >= 1e6 ? { notation: 'compact', compactDisplay: 'long' } : {}) }).format(n);
 
-/** Our own wording. Article text is never copied. */
+/** What people call the product: "Core" from Drupal is Drupal Core, and "Multiple Products" from Apple is Apple products. */
+export function productName(vendor = '', product = ''): string {
+  const tidy = (s: string) => s.replace(/\s*\([^)]*\)/g, '').replace(/^Multiple Products$/i, 'products').replace(/^Multiple /i, '').trim();
+  const v = tidy(vendor);
+  const p = tidy(product);
+  const same = v && (p.toLowerCase().includes(v.split(' ')[0]!.toLowerCase()) || v.toLowerCase().startsWith(p.toLowerCase()));
+  if (p === 'Chromium') return 'Chrome and other Chromium browsers';
+  return clean(!v || same ? p || v : `${v} ${p}`, 110);
+}
+const flawTitle = (product: string, n: number) => `Update ${product}: attackers are using ${n === 1 ? 'a flaw' : `${n} flaws`}`;
+const flawSummary = (product: string, n: number, cve = '') => `Attackers are using ${n === 1 ? 'a flaw' : `${n} flaws`} in ${product}. The US cyber agency CISA has added ${n === 1 ? cve : 'them'} to its list of flaws under active attack.`;
+const FLAW_TITLE = /^Update (.+): attackers are using (?:a flaw|\d+ flaws)$/;
+const RANSOM = ' It has been used in ransomware attacks.';
+
+/** Whole sentences from the start of a text, up to a length. */
+function opening(text: string, max: number): string {
+  let out = '';
+  for (const s of text.split(/(?<=[.!?])\s+(?=\p{Lu})/u)) { if ((out + s).length > max) break; out += `${out ? ' ' : ''}${s}`; }
+  return out;
+}
+
+/** Our own wording. Article text is never copied. Have I Been Pwned's descriptions are CC BY 4.0, so those may be quoted with credit. */
 function summarise(r: RawItem, type: IncidentType, ents: string[]): string {
-  if (r.kind === 'kev') return `Attackers are using a flaw in ${r.product}${r.vendor && !r.product?.includes(r.vendor) ? ` from ${r.vendor}` : ''}. CISA has added ${r.cve} to its list of flaws under active attack.${r.ransomwareUse ? ' It has been used in ransomware attacks.' : ''}`;
-  if (r.kind === 'hibp') return `Have I Been Pwned has added ${compact(r.people ?? 0)} accounts from ${r.subject}.${r.exposed?.length ? ` Exposed details include ${r.exposed.join(', ').toLowerCase()}.` : ''}`;
+  if (r.kind === 'kev') return `${flawSummary(productName(r.vendor, r.product), 1, r.cve)}${r.ransomwareUse ? RANSOM : ''}`;
+  if (r.kind === 'hibp') {
+    const about = opening(r.context ?? '', 330);
+    const n = r.exposed?.length ?? 0;
+    return `${about ? `${about} Described by Have I Been Pwned.` : `Have I Been Pwned has added ${compact(r.people ?? 0)} accounts from ${r.subject}.`}${n ? ` Exposed details include ${r.exposed!.slice(0, 6).join(', ').toLowerCase()}${n > 6 ? ' and more' : ''}.` : ''}`;
+  }
   if (r.kind === 'sec') return `${r.subject} has told US regulators about a cyber incident it considers important to investors.`;
   return `${r.source} ${r.official ? 'has published a notice about' : 'reports'} ${PHRASE[type]}${ents.length ? ` involving ${listNames(ents)}` : ''}. Open the source for the full details.`;
+}
+
+/** Endings that mean a country, not a fashionable web address such as .io or .tv. */
+const DOMAIN_COUNTRY: Record<string, string> = { uk: 'GB', gov: 'US', edu: 'US', mil: 'US' };
+const FASHION = new Set(['io', 'ai', 'co', 'me', 'tv', 'gg', 'cc', 'to', 'st', 'fm', 'ly', 'sh', 'ws', 'la', 'gl', 'is', 'im', 'vc', 'sc', 'nu', 'pw', 'su', 'so', 'ag', 'bz', 'tk', 'ml', 'ga', 'cf', 'gq', 'mn', 'gd', 'ms', 'vg', 'as', 'cx', 'pm', 'id']);
+const domainCountry = (d = ''): string[] => { const end = d.split('.').at(-1)!; return FASHION.has(end) ? [] : [DOMAIN_COUNTRY[end] ?? end.toUpperCase()]; };
+/** Attacks where being in the same country matters. A flaw or a scam reaches everyone. */
+const LOCAL = new Set<IncidentType>(['data-breach', 'ransomware', 'outage']);
+
+/** The headline decides. Failing that, the opening sentence, the web address, then where the company is based. */
+function whereIs(r: RawItem, type: IncidentType, ents: Entity[]): string[] {
+  if (r.kind === 'kev') return [];
+  const said = findCountries(r.title);
+  if (r.kind === 'sec') said.push('US');
+  if (said.length || !LOCAL.has(type)) return said;
+  const first = opening(r.context ?? '', 500).split(/(?<=[.!?])\s+(?=\p{Lu})/u)[0] ?? '';
+  const more = [...findCountries(first), ...domainCountry(r.domain)].filter((c) => countryIds.has(c));
+  return more.length ? more : ents.flatMap((e) => e.country ?? []);
 }
 
 export function toIncident(r: RawItem): Incident | null {
@@ -34,8 +78,8 @@ export function toIncident(r: RawItem): Incident | null {
   const who = r.kind === 'kev' ? `${r.vendor} ${r.product} ${r.title}` : r.title;
   const entities = findEntities(who, type);
   const text = `${r.title} ${r.kind === 'press' ? '' : (r.context ?? '')}`;
-  const home = entities.map(entity).filter((e) => e?.country && (e.id.startsWith('bank:') || ['Mobile and internet'].includes(e.kind))).map((e) => e!.country!);
-  const countries = r.kind === 'kev' ? [] : uniq([...findCountries(r.title), ...home, ...(r.kind === 'sec' ? ['US'] : [])]).filter((c) => countryIds.has(c));
+  const known = entities.flatMap((e) => entity(e) ?? []);
+  const countries = uniq(whereIs(r, type, known)).filter((c) => countryIds.has(c));
   const kindSector = entities.some((e) => e.startsWith('bank:')) ? ['finance'] : [];
   const sectors = r.kind === 'kev' ? ['technology'] : uniq([...findSectors(r.title), ...kindSector]);
   const confidence = r.kind === 'hibp' ? (r.verified ? 'reported' : 'claimed') : confidenceFor(r.title, r.official);
@@ -43,24 +87,35 @@ export function toIncident(r: RawItem): Incident | null {
     type, confidence, sectors, entities, people: r.people ?? peopleAffected(r.title),
     disruption: isDisruption(r.title), zeroDay: isZeroDay(r.title), ransomwareUse: r.ransomwareUse,
   });
+  const old = r.breached && Date.parse(r.at) - Date.parse(r.breached) > 400 * 864e5 ? ` from ${r.breached.slice(0, 4)}` : '';
+  const title = r.kind === 'kev' ? flawTitle(productName(r.vendor, r.product), 1)
+    : r.kind === 'hibp' && r.people ? `${r.subject} data breach${old} exposed ${compact(r.people)} accounts` : r.title;
+  if (old) why.push(`The breach happened in ${r.breached!.slice(0, 4)}, but the data has only now been catalogued`);
   return {
-    id: hash(r.url), title: r.title, summary: clean(summarise(r, type, entities), 600), type, severity, why, confidence,
+    id: hash(r.url), title, summary: clean(summarise(r, type, entities), 600), type, severity, why, confidence,
     firstSeen: r.at, updated: r.at, countries, sectors, tags: tagsFor(type, text, sectors), entities,
-    sources: [{ name: r.source, url: r.url, title: r.title, at: r.at, official: r.official }],
-    actions: actionsFor(type, entities, sectors),
+    sources: [{ name: r.source, url: r.url, title: r.kind === 'kev' ? clean(`${r.cve}: ${r.title}`, 200) : r.title, at: r.at, official: r.official }],
+    actions: actionsFor(type, entities, sectors, r.kind === 'hibp' && r.exposed?.length ? r.exposed : undefined),
   };
 }
 
 /* ---------- Joining reports of the same event ---------- */
 
-const STOP = new Set('the a an of in on at to for and or by with from after as is was were be its it their they has have had that this over more than up into about new now says warns data breach breaches breached attack attacks attacked cyberattack cyberattacks cyber incident hacked hackers hacker hack security million billion thousand people accounts account customers users records impacts impact impacted affects affected may exposed exposes information info stolen hits hit report reports reported discloses confirms flaw vulnerability critical exploited'.split(' '));
+const STOP = new Set('the a an of in on at to for and or by with from after as is was were be its it their they has have had that this over more than up into about new now says warns data breach breaches breached attack attacks attacked cyberattack cyberattacks cyber incident hacked hackers hacker hack security million billion thousand people accounts account customers users records impacts impact impacted affects affected may exposed exposes information info stolen hits hit report reports reported discloses confirms flaw vulnerability critical exploited update attackers using a flaws'.split(' '));
 const GENERIC = new Set([...allCountries.flatMap((c) => c.terms), ...allSectors.flatMap((s) => s.terms)].map((t) => t.toLowerCase()));
-const tokens = (s: string) => new Set((s.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.]*[\p{L}\p{N}]|\p{N}/gu) ?? []).filter((t) => !STOP.has(t)));
-const cves = (i: Incident) => new Set(`${i.title} ${i.summary}`.match(/CVE-\d{4}-\d{4,}/g) ?? []);
+const CATALOGUE = / data breach(?: from \d{4})?(?: exposed [\d.,]+(?: [mb]illion)? accounts)?$/;
+const tokens = (s: string) => new Set((s.replace(CATALOGUE, '').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.]*[\p{L}\p{N}]|\p{N}/gu) ?? []).filter((t) => !STOP.has(t)));
+const cves = (i: Incident) => new Set([i.title, i.summary, ...i.sources.map((s) => s.title)].join(' ').match(/CVE-\d{4}-\d{4,}/g) ?? []);
 const EVENT = new Set<IncidentType>(['data-breach', 'outage', 'ransomware', 'supply-chain']);
 
 export function sameEvent(a: Incident, b: Incident): boolean {
   const days = Math.abs(Date.parse(a.firstSeen) - Date.parse(b.firstSeen)) / 864e5;
+  // Several flaws in one product, listed within three weeks, are one job for the reader: update it.
+  const pa = FLAW_TITLE.exec(a.title)?.[1];
+  if (pa && pa === FLAW_TITLE.exec(b.title)?.[1]) return Math.min(days, Math.abs(Date.parse(a.updated) - Date.parse(b.firstSeen)) / 864e5) <= 21;
+  // The breach catalogue lists each breach once, so two entries are two breaches.
+  const listed = (i: Incident) => i.sources.some((s) => s.url.startsWith('https://haveibeenpwned.com/'));
+  if (listed(a) && listed(b)) return false;
   const ca = cves(a);
   const cb = cves(b);
   if (ca.size && cb.size) return [...ca].some((c) => cb.has(c));
@@ -93,9 +148,11 @@ export function merge(a: Incident, b: Incident): Incident {
   const why = uniq([...a.why, ...b.why].filter((w) => !w.startsWith('Reported by ') && !(confidence !== 'claimed' && w.startsWith('Held at')))).slice(0, 8);
   if (names.length > 1) why.push(`Reported by ${names.length} sources`);
   // "Nestlé data breach" from a catalogue says less than a news headline does.
-  const title = / data breach$/.test(lead.title) ? [first, second].reduce((x, y) => (y.title.length > x.title.length ? y : x)).title : lead.title;
+  const product = FLAW_TITLE.exec(lead.title)?.[1];
+  const flaws = cves({ ...lead, sources });
+  const title = product ? flawTitle(product, flaws.size) : CATALOGUE.test(lead.title) ? [first, second].reduce((x, y) => (y.title.length > x.title.length ? y : x)).title : lead.title;
   return {
-    ...lead, id: a.id, title, type, confidence, severity: rank(SEVERITIES, a.severity, b.severity), why, sources,
+    ...lead, id: a.id, title, summary: product ? `${flawSummary(product, flaws.size, [...flaws][0])}${[a, b].some((i) => i.summary.endsWith(RANSOM)) ? RANSOM : ''}` : lead.summary, type, confidence, severity: rank(SEVERITIES, a.severity, b.severity), why, sources,
     firstSeen: first.firstSeen, updated: a.updated >= b.updated ? a.updated : b.updated,
     countries: uniq([...a.countries, ...b.countries]), sectors: uniq([...a.sectors, ...b.sectors]), tags: uniq([...a.tags, ...b.tags]),
     entities: uniq([...a.entities, ...b.entities]), actions: uniq([...lead.actions, ...a.actions, ...b.actions]).slice(0, 5),

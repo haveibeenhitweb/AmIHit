@@ -1,3 +1,4 @@
+import places from '../registry/places.json' with { type: 'json' };
 import { countries, entities, sectors } from '../src/shared/registry.ts';
 import type { Confidence, Entity, IncidentType, Severity } from '../src/shared/types.ts';
 import { escapeRe } from './text.ts';
@@ -53,7 +54,7 @@ const TERMS: Term[] = entities.flatMap((e) => {
   return [e.name, ...(e.aliases ?? [])].map((t) => ({ e, re: word(t, 'gu'), gate: gate && !/[ .&]/.test(t) ? gate : null }));
 });
 /** "Microsoft warns of phishing" is about someone else, so the speaker is not tagged as affected. */
-const SPEAKER = /^(?: and \p{Lu}\p{L}+)?(?:['\u2019]s)?(?::| (?:warns?|says?|links?|attributes?|disrupts?|seizes?|sues?|uncovers?|exposes?|tracks?|researchers?|threat intelligence|takes down)\b)/iu;
+const SPEAKER = /^(?: and \p{Lu}\p{L}+)?(?:['\u2019]s)?(?::| (?:warns?|says?|links?|attributes?|disrupts?|seizes?|sues?|uncovers?|exposes?|tracks?|finds?|discovers?|spots?|blocks?|researchers?|threat intelligence|takes down)\b)/iu;
 const SPEAKER_TYPES = new Set<IncidentType>(['scam', 'malware', 'espionage', 'supply-chain', 'ransomware']);
 /** "LastPass warns of phishing" is about LastPass customers. These companies mostly warn about other people’s. */
 const WATCHERS = new Set(['account:microsoft', 'account:google', 'account:cisco', 'account:cloudflare', 'account:crowdstrike', 'account:palo-alto-networks', 'account:fortinet', 'account:okta', 'account:amazon', 'account:amazon-web-services', 'account:github', 'account:openai', 'account:anthropic', 'account:facebook', 'account:mcafee', 'account:nortonlifelock', 'market:ibm', 'bank:visa', 'bank:mastercard']);
@@ -70,14 +71,17 @@ export function findEntities(text: string, type: IncidentType | null): string[] 
       break;
     }
   }
+  // Two separate companies share the name Fidelity.
+  if (out.has('bank:fidelity-international') && !/Fidelity Investments/.test(text)) out.delete('bank:fidelity-investments');
   return [...out];
 }
 
-const COUNTRY_TERMS = countries.flatMap((c) => c.terms.map((t) => ({ id: c.id, t }))).sort((a, b) => b.t.length - a.t.length);
+/** Country names, plus states and large cities whose names mean only one place in a headline. */
+const COUNTRY_TERMS = [...countries.map((c) => [c.id, c.terms] as const), ...Object.entries(places)].flatMap(([id, terms]) => terms.map((t) => ({ id, t }))).sort((a, b) => b.t.length - a.t.length);
 const COUNTRY_RE = new RegExp(`(?<![\\p{L}\\p{N}.])(${COUNTRY_TERMS.map((x) => escapeRe(x.t)).join('|')})(?![\\p{L}\\p{N}])`, 'gu');
 const COUNTRY_BY = new Map(COUNTRY_TERMS.map((x) => [x.t, x.id]));
 /** Attackers' origin, not the place that was hit. */
-const ORIGIN = /^(?:[- ](?:linked|backed|nexus|aligned|speaking|based|sponsored|affiliated|made)\b| (?:state|government)?[- ]?(?:hackers?|hacking|spies|cyberspies|threat|APT|nationals?|man|woman|espionage|gangs?|groups?|cybercriminals?|ransomware|intelligence|actors?|crime)\b)/i;
+const ORIGIN = /^(?:[- ](?:linked|backed|nexus|aligned|speaking|language|sponsored|affiliated|made)\b| (?:state|government)?[- ]?(?:hackers?|hacking|spies|cyberspies|threat|APT|nationals?|man|woman|espionage|gangs?|groups?|cybercriminals?|ransomware|intelligence|actors?|crime)\b)/i;
 
 export function findCountries(text: string): string[] {
   const out = new Set<string>();
@@ -147,10 +151,18 @@ export function score(x: ScoreInput): { severity: Severity; why: string[] } {
 export const isDisruption = (t: string) => DISRUPTION.test(t);
 export const isZeroDay = (t: string) => /\b(zero|0)[- ]days?\b/i.test(t);
 
-export function actionsFor(type: IncidentType, entityIds: string[], sectorIds: string[]): string[] {
+/** `exposed` is the exact list of leaked details, when a source gives one. Advice then covers only what leaked. */
+export function actionsFor(type: IncidentType, entityIds: string[], sectorIds: string[], exposed?: string[]): string[] {
   const bank = entityIds.some((e) => e.startsWith('bank:')) || sectorIds.includes('finance');
+  if (exposed) {
+    const has = (re: RegExp) => exposed.some((x) => re.test(x));
+    return ['check-email', ...(has(/password/i) ? ['change-password', 'two-step'] : []), ...(has(/bank|card|payment/i) ? ['check-bank'] : []),
+      ...(has(/government|passport|licen[cs]e|social security|tax/i) ? ['freeze-credit'] : []), 'watch-scams'];
+  }
+  // A council or tax office leak is about records it holds, not a login you can change.
+  const records = !entityIds.length && sectorIds.some((s) => ['health', 'government'].includes(s));
   switch (type) {
-    case 'data-breach': return [...(bank ? ['check-bank'] : []), 'change-password', 'two-step', 'watch-scams', ...(sectorIds.some((s) => ['health', 'government', 'finance'].includes(s)) ? ['freeze-credit'] : [])];
+    case 'data-breach': return [...(bank ? ['check-bank'] : []), ...(records ? [] : ['change-password', 'two-step']), 'watch-scams', ...(sectorIds.some((s) => ['health', 'government', 'finance'].includes(s)) ? ['freeze-credit'] : [])];
     case 'ransomware': return ['expect-disruption', ...(bank ? ['check-bank'] : []), 'watch-scams'];
     case 'outage': return ['expect-disruption', ...(bank ? ['check-bank'] : []), 'watch-scams'];
     case 'exploited-flaw': return ['update-now', 'avoid-download'];

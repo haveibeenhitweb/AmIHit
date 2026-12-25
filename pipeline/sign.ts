@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { parseFeed, parseHead } from '../src/shared/schema.ts';
@@ -11,6 +11,13 @@ import { isoSeconds } from './text.ts';
 
 // The only step that holds the key. It makes no network requests.
 const raw = process.env.AIH_SIGNING_KEY;
+const report = (ready: boolean) => { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `ready=${ready}\n`); };
+if (!raw && process.env.GITHUB_ACTIONS && pinnedKeys.every((k) => k.preview)) {
+  // Before the first real key exists there is nothing to publish, and nothing has gone wrong.
+  console.log('::notice title=Not live yet::Add AIH_SIGNING_KEY to the signing environment to publish. See SETUP.md.');
+  report(false);
+  process.exit(0);
+}
 if (!raw) throw new Error('AIH_SIGNING_KEY is not set. Run "npm run keygen" and follow SETUP.md.');
 let key: SecretKeySet;
 try { key = JSON.parse(raw) as SecretKeySet; } catch { throw new Error('AIH_SIGNING_KEY is not valid JSON'); }
@@ -45,3 +52,4 @@ for (const [name, bytes, purpose] of [['feed', feedBytes, FEED_PURPOSE], ['head'
 }
 for (const [name, xml] of atomFeeds(feed, site)) writeFileSync(join(outDir, 'feeds', `${name}.xml`), xml);
 console.log(`Signed ${feed.incidents.length} incidents as #${feed.seq} (${Math.round(size / 1024)} KB compressed).`);
+report(true);

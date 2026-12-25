@@ -95,5 +95,8 @@
   {"id": "bank:worldpay", "name": "Worldpay", "kind": "Payments", "country": "US"},
   {"id": "bank:fiserv", "name": "Fiserv", "kind": "Payments", "country": "US", "ticker": "FISV"},
   {"id": "bank:swift-network", "name": "SWIFT network", "kind": "Payments", "country": "BE", "aliases": ["SWIFT"], "needs": ["interbank", "bank messaging"]},
-  {"id": "bank:western-union", "name": "Western Union", "kind": "Payments", "country": "US", "ticker": "WU"}
+  {"id": "bank:western-union", "name": "Western Union", "kind": "Payments", "country": "US", "ticker": "WU"},
+  {"id": "bank:fidelity-international", "name": "Fidelity International", "kind": "Banks", "country": "GB", "aliases": ["Fidelity UK", "Fidelity"], "needs": ["UK", "U.K.", "British"]},
+  {"id": "bank:voya-financial", "name": "Voya Financial", "kind": "Banks", "country": "US", "aliases": ["Voya"]},
+  {"id": "bank:angel-one", "name": "Angel One", "kind": "Banks", "country": "IN"}
 ]
