@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { build } from '../pipeline/incidents.ts';
 import { REAL } from '../tests/headlines.ts';
 
@@ -13,7 +13,13 @@ const raw = REAL.map(([title], n) => ({ kind: 'press' as const, official: false,
 const incidents = build([], raw, [], now).concat(collected.incidents.slice(0, 40) as never);
 mkdirSync('out/e2e-in/out', { recursive: true });
 writeFileSync('out/e2e-in/out/collected.json', JSON.stringify({ lastSeq: 0, sources: collected.sources, incidents }));
-cpSync('dist', 'out/e2e', { recursive: true });
-const current = (JSON.parse(readFileSync('trust/public-keys.json', 'utf8')) as { id: string }[])[0]!.id;
-const key = readFileSync(`.keys/${current}.json`, 'utf8');
-execFileSync('npx', ['tsx', '../../pipeline/sign.ts'], { cwd: 'out/e2e-in', env: { ...process.env, AIH_SIGNING_KEY: key, OUT_DIR: '../e2e' }, stdio: 'inherit' });
+// The live site trusts only the real key, so this builds a copy that trusts the test key instead, then puts the real one back.
+const FILE = 'trust/public-keys.json';
+const real = readFileSync(FILE, 'utf8');
+const trusted = readFileSync('e2e/test-public-keys.json', 'utf8');
+const key = readFileSync(`.keys/${(JSON.parse(trusted) as { id: string }[])[0]!.id}.json`, 'utf8');
+try {
+  writeFileSync(FILE, trusted);
+  execFileSync('npx', ['vite', 'build', '--outDir', 'out/e2e', '--emptyOutDir'], { stdio: 'inherit' });
+  execFileSync('npx', ['tsx', '../../pipeline/sign.ts'], { cwd: 'out/e2e-in', env: { ...process.env, AIH_SIGNING_KEY: key, OUT_DIR: '../e2e' }, stdio: 'inherit' });
+} finally { writeFileSync(FILE, real); }
