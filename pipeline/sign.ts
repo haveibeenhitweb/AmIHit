@@ -14,7 +14,7 @@ const raw = process.env.AIH_SIGNING_KEY;
 const report = (ready: boolean) => { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `ready=${ready}\n`); };
 if (!raw && process.env.GITHUB_ACTIONS && pinnedKeys.every((k) => k.preview)) {
   // Before the first real key exists there is nothing to publish, and nothing has gone wrong.
-  console.log('::notice title=Not live yet::Add AIH_SIGNING_KEY to the signing environment to publish. See SETUP.md.');
+  console.log('::notice title=Not live yet::Add the secret KEY to the AIH_SIGNING_KEY environment to publish. See SETUP.md.');
   report(false);
   process.exit(0);
 }

@@ -78,7 +78,8 @@ jobs:
       ready: ${{ steps.sign.outputs.ready }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: signing
+    # The environment is named AIH_SIGNING_KEY and holds the key in a secret named KEY.
+    environment: AIH_SIGNING_KEY
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,7 +94,7 @@ jobs:
       - id: sign
         run: npm run sign
         env:
-          AIH_SIGNING_KEY: ${{ secrets.AIH_SIGNING_KEY }}
+          AIH_SIGNING_KEY: ${{ secrets.KEY }}
           SITE_URL: ${{ needs.collect.outputs.site }}
       - if: steps.sign.outputs.ready == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

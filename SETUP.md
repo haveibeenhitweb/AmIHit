@@ -13,7 +13,7 @@ You need a free GitHub account and Node 22 or newer. Nothing here costs money.
    npm run keygen
    ```
    This replaces the preview keys in `trust/public-keys.json` and saves two private keys in `.keys/`, which git ignores.
-5. **Store the current key:** [Settings, Environments](https://github.com/haveibeenhitweb/AmIHit/settings/environments), New environment, named `signing`. Under Deployment branches allow only `main`. Add a secret named `AIH_SIGNING_KEY` and paste in the whole file `keygen` printed as *Current private key*. Never paste it anywhere else.
+5. **Store the current key:** [Settings, Environments](https://github.com/haveibeenhitweb/AmIHit/settings/environments), New environment, named `AIH_SIGNING_KEY`. Under Deployment branches allow only `main`. Add a secret named `KEY` and paste in the whole file `keygen` printed as *Current private key*. Never paste it anywhere else.
 6. **Back up both private key files** offline, for example on a USB stick, then delete `.keys/`.
 7. **Commit** `trust/public-keys.json` and push. The site publishes itself. Check the Actions tab.
 8. **Protect the account:** turn on two-step login, and in Settings, Rules add a rule that `main` cannot be force-pushed.
