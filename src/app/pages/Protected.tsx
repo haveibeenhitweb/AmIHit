@@ -1,4 +1,3 @@
-import { pinnedKeys } from '../feed.ts';
 import { External, Page } from '../ui.tsx';
 import { DeleteAll } from './Watch.tsx';
 
@@ -21,11 +20,7 @@ export function Protected() {
           <li>GitHub controls the site&rsquo;s HTTPS connection. We do not claim that connection is post-quantum.</li>
           <li>Country and sector feeds for feed readers are not signed.</li>
         </ul>
-        <h2>Check it yourself</h2>
-        <p>The code includes a command that checks the live feed from your own computer, using a public key you supply:</p>
-        <pre class="mono">npm run verify-feed -- https://haveibeenhitweb.github.io/AmIHit trust/public-keys.json</pre>
-        <p>Keys built into this copy of the site:</p>
-        <ul class="mono keys">{pinnedKeys.map((k) => <li key={k.id}>{k.id}<br />Ed25519 {k.ed25519}<br />ML-DSA-65 {k.mldsa65.slice(0, 44)}&hellip;</li>)}</ul>
+        <p class="small"><External href="https://github.com/haveibeenhitweb/AmIHit#check-the-feed-yourself">Verify our feed</External></p>
       </div>
     </Page>
   );

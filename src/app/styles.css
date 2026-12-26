@@ -99,7 +99,7 @@ input[type=checkbox] { width: 1.2rem; height: 1.2rem; accent-color: var(--accent
 .status { width: 100%; border-collapse: collapse; margin-bottom: 3rem; } .status :is(th, td) { text-align: left; padding: .75rem 1rem .75rem 0; border-bottom: 1px solid var(--line); font-weight: 400; } .status thead th { color: var(--muted); font-size: .92rem; } .status tbody th { font-weight: 600; } .status td:last-child { white-space: nowrap; padding-right: 0; } .status .ok { color: var(--good); } .status .down { color: var(--amber); }
 .url { overflow-wrap: anywhere; background: var(--raised); padding: .7rem .9rem; border-radius: 8px; user-select: all; }
 .block > p { max-width: 44rem; }
-.prose { max-width: 44rem; display: grid; gap: 1rem; } .prose h2 { margin-top: 1.8rem; } .prose > .btn, .prose > .btns { justify-self: start; } .prose pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--raised); padding: .9rem; border-radius: 8px; } .keys { overflow-wrap: anywhere; display: grid; gap: 1rem; color: var(--muted); }
+.prose { max-width: 44rem; display: grid; gap: 1rem; } .prose h2 { margin-top: 1.8rem; } .prose > .btn, .prose > .btns { justify-self: start; }
 
 .foot nav { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1.4rem; margin-bottom: .5rem; } .foot nav a { padding: .4rem 0; }
 .foot { position: relative; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: 1.8rem var(--pad) 2.4rem; color: var(--muted); font-size: .92rem; display: grid; gap: .4rem; }

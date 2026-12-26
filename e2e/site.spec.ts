@@ -198,3 +198,9 @@ test('a list with only a country asks for the things you use', async ({ page }) 
   await page.getByRole('button', { name: 'Am I hit?' }).click();
   await expect(page.locator('.is-near .lead')).toContainText('Add your bank');
 });
+
+test('the protection page links to the feed check instead of printing keys', async ({ page }) => {
+  await page.goto('/#/protected');
+  await expect(page.getByRole('link', { name: 'Verify our feed' })).toHaveAttribute('href', /github\.com\/haveibeenhitweb\/AmIHit#check-the-feed-yourself$/);
+  await expect(page.locator('main')).not.toContainText('npm run');
+});

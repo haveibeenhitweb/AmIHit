@@ -8,6 +8,19 @@ Cyber attack alerts for the places, banks and accounts you choose. It runs on Gi
 
 To put it online, follow [SETUP.md](SETUP.md).
 
+## Check the feed yourself
+
+You can confirm from your own computer that the live alerts were signed by us and not altered. You need Git and Node 22 or newer.
+
+```
+git clone https://github.com/haveibeenhitweb/AmIHit.git
+cd AmIHit
+npm ci --ignore-scripts
+npm run verify-feed -- https://haveibeenhitweb.github.io/AmIHit trust/public-keys.json
+```
+
+Both signatures should pass. The public keys the site trusts are in [trust/public-keys.json](trust/public-keys.json). They are meant to be seen. The matching secret key is never in this repository.
+
 ## Work on it
 
 ```
