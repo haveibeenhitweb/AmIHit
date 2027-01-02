@@ -18,6 +18,7 @@ concurrency: { group: publish, cancel-in-progress: false }
 
 jobs:
   collect:
+    name: Collect the news
     # Reads the internet. Has no secrets.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -53,6 +54,7 @@ jobs:
         with: { name: collected, path: out/collected.json, retention-days: 1 }
 
   build:
+    name: Build the site
     needs: collect
     if: needs.collect.outputs.publish == 'true' || github.event_name != 'schedule'
     runs-on: ubuntu-latest
@@ -72,6 +74,7 @@ jobs:
         with: { name: site, path: dist, retention-days: 1 }
 
   sign:
+    name: Sign the alerts
     # The only job that can read the signing key. It makes no requests to news sources.
     needs: [collect, build]
     outputs:
@@ -79,7 +82,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # The environment is named AIH_SIGNING_KEY and holds the key in a secret named KEY.
-    environment: AIH_SIGNING_KEY
+    # deployment: false lets this job use the secret without adding an entry to the public deployments list.
+    environment: { name: AIH_SIGNING_KEY, deployment: false }
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,6 +105,7 @@ jobs:
         with: { path: out/site, retention-days: 1 }
 
   deploy:
+    name: Put the site online
     needs: sign
     if: needs.sign.outputs.ready == 'true'
     runs-on: ubuntu-latest

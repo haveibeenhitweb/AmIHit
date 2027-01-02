@@ -1,0 +1,47 @@
+name: Tidy deployments list
+
+# Removes old signing entries from the public deployments list. The key, the site and its alerts are not touched.
+# Runs once when this file reaches main. It can also be started by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/tidy.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  tidy:
+    name: Remove old signing entries
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { deployments: write }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          gh api graphql --paginate -f owner="$OWNER" -f repo="$REPO" -f query='
+            query($owner: String!, $repo: String!, $endCursor: String) {
+              repository(owner: $owner, name: $repo) {
+                deployments(first: 100, after: $endCursor, environments: ["AIH_SIGNING_KEY", "signing"]) {
+                  nodes { databaseId state }
+                  pageInfo { hasNextPage endCursor }
+                }
+              }
+            }' --jq '.data.repository.deployments.nodes[] | "\(.databaseId) \(.state)"' > entries.txt
+          removed=0
+          while read -r id state; do
+            case "$state" in
+              # Still running. Leave it alone.
+              IN_PROGRESS|QUEUED|WAITING|PENDING) continue ;;
+              # GitHub only deletes entries that are marked inactive.
+              ACTIVE) gh api "repos/$OWNER/$REPO/deployments/$id/statuses" -f state=inactive --silent < /dev/null ;;
+            esac
+            gh api -X DELETE "repos/$OWNER/$REPO/deployments/$id" --silent < /dev/null
+            removed=$((removed + 1))
+            sleep 1
+          done < entries.txt
+          echo "Removed $removed of $(wc -l < entries.txt) entries."
