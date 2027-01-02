@@ -96,7 +96,7 @@ test('backup opens only with its passphrase, and delete clears the device', asyn
   await expect(page.getByText('Watchlist restored')).toBeVisible();
 });
 
-const CASES = [['good', 'You\u2019re good', ['bank:citadel-none']], ['near', 'Near miss', ['account:apple']], ['hit', 'Hit', ['account:eurostar']]] as const;
+const CASES = [['good', 'You\u2019re good', ['bank:citadel-none']], ['near', 'Near miss', ['account:barracuda']], ['hit', 'Hit', ['account:eurostar']]] as const;
 for (const [mood, words, entities] of CASES) {
   test(`am I hit? answers "${words}" on opening, and passes the accessibility check`, async ({ page }) => {
     await page.addInitScript((e) => localStorage.setItem('aih.watch', JSON.stringify({ entities: e })), [...entities]);

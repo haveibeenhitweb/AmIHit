@@ -25,7 +25,6 @@ Both signatures should pass. The public keys the site trusts are in [trust/publi
 
 ```
 npm ci --ignore-scripts
-npm run keygen -- --preview --force   # throwaway keys for your computer; do not commit the changed trust/public-keys.json
 npm run collect                       # reads the real sources into out/collected.json
 npm run build && npx tsx e2e/fixture.ts
 npm test
